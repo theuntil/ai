@@ -1,0 +1,26 @@
+{
+  "name": "@aip/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ortak katman: veritabanı, şifreleme, migration, tipler",
+  "exports": {
+    "./db": "./src/db.ts",
+    "./crypto": "./src/crypto.ts",
+    "./migrate": "./src/migrate.ts",
+    "./types": "./src/types.ts",
+    "./time": "./src/time.ts",
+    "./keys": "./src/keys.ts",
+    "./pipeline": "./src/pipeline.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "postgres": "^4.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  }
+}

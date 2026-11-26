@@ -1,0 +1,25 @@
+{
+  "name": "@aip/gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenAI uyumlu AI geçidi: anahtar, kota, yönlendirme, yedek, kayıt",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/index.js --sourcemap --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\"",
+    "start": "node --enable-source-maps dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx src/test/e2e.ts && tsx src/test/e2e-jobs.ts"
+  },
+  "dependencies": {
+    "@aip/core": "*",
+    "ioredis": "^5.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "openai": "^7.62.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3"
+  }
+}

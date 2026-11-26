@@ -1,0 +1,177 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ============================================================
+   Renk sistemi — sade, ferah, göz yormayan.
+   Açık ve koyu tema ayrı ayrı seçilmiş değerler kullanır.
+   ============================================================ */
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4;
+  --surface: #ffffff;
+  --surface-2: #fafaf9;
+  --surface-3: #f1f1ef;
+  --border: #e7e6e2;
+  --border-strong: #d6d5d0;
+  --text: #17171a;
+  --text-2: #57565f;
+  --text-3: #8a8992;
+  --accent: #2a78d6;
+  --accent-hover: #256abf;
+  --accent-soft: #eaf2fc;
+  --accent-text: #1c5cab;
+  --good: #0a8a0a;
+  --good-soft: #e8f6e8;
+  --warn: #b37400;
+  --warn-soft: #fdf4e1;
+  --bad: #c93434;
+  --bad-soft: #fcebeb;
+  --ring: rgba(42, 120, 214, 0.35);
+  --shadow-sm: 0 1px 2px rgba(20, 20, 30, 0.04);
+  --shadow: 0 1px 2px rgba(20, 20, 30, 0.04), 0 4px 16px rgba(20, 20, 30, 0.05);
+  --shadow-lg: 0 10px 40px rgba(20, 20, 30, 0.14);
+  /* grafik */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --critical: #d03b3b;
+  --grid: #ecebe7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111112;
+  --surface: #19191b;
+  --surface-2: #1e1e20;
+  --surface-3: #252528;
+  --border: #2a2a2d;
+  --border-strong: #3a3a3e;
+  --text: #f0efec;
+  --text-2: #b5b4bc;
+  --text-3: #7f7e87;
+  --accent: #3987e5;
+  --accent-hover: #5598e7;
+  --accent-soft: #17263a;
+  --accent-text: #86b6ef;
+  --good: #3cc03c;
+  --good-soft: #142a14;
+  --warn: #f0b13a;
+  --warn-soft: #2e2511;
+  --bad: #ec6b6b;
+  --bad-soft: #321818;
+  --ring: rgba(57, 135, 229, 0.45);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 10px 40px rgba(0, 0, 0, 0.5);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --critical: #e66767;
+  --grid: #26262a;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --shadow-card: var(--shadow);
+  --shadow-pop: var(--shadow-lg);
+}
+
+html, body { background: var(--bg); color: var(--text); }
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--accent-soft); color: var(--accent-text); }
+
+*:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); border-radius: 8px; }
+
+/* Sayılar hizalı dursun */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* İnce kaydırma çubuğu */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* Tema geçişi yumuşak olsun ama sayfa açılışında titreşme olmasın */
+.theme-ready, .theme-ready * {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+
+/* ============================================================
+   Animasyonlar — yumuşak, kısa, dikkat dağıtmayan
+   ============================================================ */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes pop-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -49%) scale(0.98); } }
+@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes slide-out-right { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes slide-out-left { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes shimmer { from { background-position: -400px 0; } to { background-position: 400px 0; } }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.85); } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.anim-enter { animation: enter 320ms cubic-bezier(.2,.7,.2,1) both; }
+.anim-enter-1 { animation-delay: 40ms; }
+.anim-enter-2 { animation-delay: 80ms; }
+.anim-enter-3 { animation-delay: 120ms; }
+.anim-enter-4 { animation-delay: 160ms; }
+
+.overlay[data-state="open"] { animation: fade-in 180ms ease-out; }
+.overlay[data-state="closed"] { animation: fade-out 150ms ease-in; }
+.dialog[data-state="open"] { animation: pop-in 220ms cubic-bezier(.2,.8,.2,1); }
+.dialog[data-state="closed"] { animation: pop-out 150ms ease-in; }
+.sheet-right[data-state="open"] { animation: slide-in-right 280ms cubic-bezier(.2,.8,.2,1); }
+.sheet-right[data-state="closed"] { animation: slide-out-right 200ms ease-in; }
+.sheet-left[data-state="open"] { animation: slide-in-left 260ms cubic-bezier(.2,.8,.2,1); }
+.sheet-left[data-state="closed"] { animation: slide-out-left 200ms ease-in; }
+.menu[data-state="open"] { animation: menu-in 160ms cubic-bezier(.2,.8,.2,1); transform-origin: var(--radix-dropdown-menu-content-transform-origin); }
+.menu[data-state="closed"] { animation: fade-out 100ms ease-in; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-3) 0px, var(--surface-2) 120px, var(--surface-3) 240px);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 8px;
+}
+.live-dot { animation: pulse-dot 1.6s ease-in-out infinite; }
+.bar-grow { transform-origin: left; animation: grow-x 600ms cubic-bezier(.2,.8,.2,1) both; }
+.col-grow { transform-origin: bottom; transform-box: fill-box; animation: grow-y 500ms cubic-bezier(.2,.8,.2,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}

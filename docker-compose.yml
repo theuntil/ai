@@ -1,0 +1,190 @@
+# =============================================================
+#  AI PANEL — Docker Compose (Dokploy)
+#
+#  Servisler:
+#    postgres   kalıcı veri (projeler, anahtarlar, kayıtlar)
+#    redis      hız sınırı + canlı kuyruk (kalıcı veri TUTMAZ)
+#    gateway    OpenAI uyumlu AI geçidi   → alan adı: ai.alanadin.com
+#    panel      yönetim paneli             → alan adı: panel.alanadin.com
+#    backup     her gece veritabanı yedeği (7 gün / 4 hafta / 6 ay)
+#    translator çeviri motoru (MADLAD-400 3B, CPU) — yalnızca iç ağda
+#
+#  AI (önem puanı, çocuğa uygunluk, Instagram başlığı, özet) OpenAI API'den gelir;
+#  çeviri bu sunucudaki motorda yapılır, AI kullanılmaz (motor hata verirse
+#  panelde seçilen yedek AI devreye girer).
+#
+#  Alan adları Dokploy arayüzünden eklenir (Domains sekmesi);
+#  bu dosyada port YAYINLANMAZ, hiçbir servis dışarıya doğrudan açılmaz.
+# =============================================================
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: aipanel
+      POSTGRES_USER: aipanel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tanımlı değil}
+      TZ: Europe/Istanbul
+    command: >
+      postgres
+        -c shared_buffers=256MB
+        -c effective_cache_size=768MB
+        -c max_connections=60
+        -c log_min_duration_statement=2000
+        -c idle_in_transaction_session_timeout=60000
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aipanel -d aipanel"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1G }
+    logging: *logging
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # Redis'teki her şey geçicidir (dakikalık sayaçlar, canlı görüntü):
+    # diske yazma yok, bellek sınırlı, dolarsa en eski silinir.
+    command: redis-server --save "" --appendonly no --maxmemory 96mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 160M }
+    logging: *logging
+
+  gateway:
+    build:
+      context: .
+      dockerfile: apps/gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://aipanel:${POSTGRES_PASSWORD}@postgres:5432/aipanel
+      REDIS_URL: redis://redis:6379
+      MASTER_KEY: ${MASTER_KEY:?MASTER_KEY tanımlı değil}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?INTERNAL_TOKEN tanımlı değil}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      INSTANCE_ID: gw-1
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_FORMAT: json
+      MAX_BODY_MB: ${MAX_BODY_MB:-20}
+      TZ: Europe/Istanbul
+    expose:
+      - "8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    # Süren akışlar ve kayıtlar yarım kalmasın
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  panel:
+    build:
+      context: .
+      dockerfile: apps/panel/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://aipanel:${POSTGRES_PASSWORD}@postgres:5432/aipanel
+      REDIS_URL: redis://redis:6379
+      MASTER_KEY: ${MASTER_KEY}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      GATEWAY_INTERNAL_URL: http://gateway:8080
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-}
+      APP_NAME: ${APP_NAME:-AI Panel}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TZ: Europe/Istanbul
+    expose:
+      - "3000"
+    depends_on:
+      gateway: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512M }
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  backup:
+    image: prodrigestivill/postgres-backup-local:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: aipanel
+      POSTGRES_USER: aipanel
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      HEALTHCHECK_PORT: 8080
+      TZ: Europe/Istanbul
+    volumes:
+      - backups:/backups
+    depends_on:
+      postgres: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256M }
+    logging: *logging
+
+  # -----------------------------------------------------------
+  #  ÇEVİRİ MOTORU — MADLAD-400 3B (CTranslate2 INT8), yalnızca CPU
+  #  İlk açılışta model (~3 GB) /models birimine bir kez indirilir.
+  #  Panelde sağlayıcı: Tür "Çeviri motoru", adres http://translator:8000
+  #  Çekirdek ve bellek sınırlıdır: sitenin ve botların yavaşlamaz.
+  # -----------------------------------------------------------
+  translator:
+    build:
+      context: apps/translator
+    restart: unless-stopped
+    environment:
+      MODEL_REPO: ${TRANSLATOR_MODEL_REPO:-cstr/madlad400-3b-ct2-int8}
+      CT2_THREADS: ${TRANSLATOR_THREADS:-4}
+      BEAM_SIZE: ${TRANSLATOR_BEAM:-2}
+      ENGINE_TOKEN: ${TRANSLATOR_TOKEN:-}
+      HF_TOKEN: ${HF_TOKEN:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TZ: Europe/Istanbul
+    volumes:
+      - translator-models:/models
+    expose:
+      - "8000"
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits: { cpus: "${TRANSLATOR_CPUS:-4}", memory: 8G }
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+volumes:
+  pgdata:
+  backups:
+  translator-models:
+
+# Projenin iç ağı. Adres aralığı elle verilir: sunucuda çok sayıda Compose projesi
+# olduğunda Docker'ın hazır havuzu dolabilir ("all predefined address pools have been
+# fully subnetted"). Elle verilen aralık o havuzu kullanmaz; sunucu ayarı gerekmez.
+# Seçilen aralık başka bir ağla çakışırsa .env'de AIP_SUBNET'i değiştir.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${AIP_SUBNET:-10.251.0.0/24}

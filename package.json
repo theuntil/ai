@@ -1,0 +1,12 @@
+{
+  "name": "ai-panel",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "typecheck": "npm run typecheck -ws --if-present",
+    "build": "npm run build -w @aip/gateway && npm run build -w @aip/panel",
+    "test": "npm run test -w @aip/gateway"
+  },
+  "engines": { "node": ">=22" }
+}
